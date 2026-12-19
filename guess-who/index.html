@@ -374,8 +374,26 @@
   .chat-input-row{display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px)); border-top:1px solid var(--line)}
   .chat-input-row .text-input{flex:1; min-width:0}
   .chat-input-row .big-btn{width:auto; padding:10px 16px}
-  #btn-chat{position:relative}
-  #chat-badge{position:absolute; top:-6px; right:-6px; min-width:19px; height:19px; padding:0 5px;
+  #chat-tab{
+    position:absolute; z-index:8; top:12px; left:10px;
+    display:flex; align-items:center; gap:6px;
+    padding:7px 11px 6px; min-height:36px;
+    background:linear-gradient(200deg,#d8f0ff,#a8dcff);
+    color:#14486b; font-weight:900; font-size:14.5px; letter-spacing:.04em;
+    border-radius:13px 5px 15px 7px / 5px 12px 7px 14px;
+    box-shadow:0 6px 16px rgba(20,72,107,.3), inset 0 0 0 1.5px rgba(70,150,210,.35);
+    transform:rotate(-2deg); transition:transform .2s ease;
+  }
+  #chat-tab::before{ /* 膠帶 */
+    content:""; position:absolute; top:-9px; left:50%; width:42px; height:15px;
+    transform:translateX(-50%) rotate(3deg); background:rgba(160,215,255,.8);
+    border-left:1.5px dashed rgba(70,140,190,.45); border-right:1.5px dashed rgba(70,140,190,.45);
+    border-radius:2px; pointer-events:none;
+  }
+  #chat-tab:hover{transform:rotate(0deg) translateY(2px)}
+  #chat-tab:active{transform:rotate(0deg) scale(.96)}
+  #chat-tab .chat-tab-icon{font-size:15px; line-height:1}
+  #chat-badge{position:absolute; top:-7px; right:-7px; min-width:19px; height:19px; padding:0 5px;
     background:var(--accent-2); color:#fff; border-radius:999px; font-size:11px; font-weight:900;
     display:none; align-items:center; justify-content:center}
 
@@ -525,8 +543,6 @@
     <span class="phase-pill" id="phase-pill">大廳</span>
     <span class="count-pill" id="count-pill">1 人</span>
     <span class="spacer"></span>
-    <button class="tool-btn" id="btn-chat">聊天<span id="chat-badge"></span></button>
-    <button class="tool-btn" id="btn-sound">音效：開</button>
     <button class="tool-btn danger" id="btn-leave">離開</button>
   </div>
   <div id="banner" aria-live="polite"></div>
@@ -535,6 +551,9 @@
     <button class="pan-btn hidden" id="pan-left" aria-label="往左看">‹</button>
     <button class="pan-btn hidden" id="pan-right" aria-label="往右看">›</button>
     <div class="scroll-hint hidden" id="scroll-hint">左右滑動，看大家頭上的紙條</div>
+    <button id="chat-tab" aria-expanded="false" aria-controls="chat-sheet">
+      <span class="chat-tab-icon" aria-hidden="true">💬</span>聊天室<span id="chat-badge"></span>
+    </button>
     <aside id="chat-sheet" aria-hidden="true" aria-label="聊天室">
       <div class="chat-head">
         <span class="chat-title">聊天室</span>
@@ -615,37 +634,13 @@ var hostStale = false;
 var timers = [];
 var cardEls = {};           // playerId -> element
 var pendingAction = false;
-var muted = false;
-var audioCtx = null;
 var botSeq = 0;
 
 function every(ms, fn) { var t = setInterval(fn, ms); timers.push(t); return t; }
 function later(ms, fn) { var t = setTimeout(fn, ms); timers.push(t); return t; }
 function clearTimers() { timers.forEach(function (t) { clearInterval(t); clearTimeout(t); }); timers = []; }
 
-/* ---------------- 音效 ---------------- */
-function tone(freq, dur, delay, type, vol) {
-  if (muted) return;
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    var t0 = audioCtx.currentTime + (delay || 0);
-    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = type || "sine"; o.frequency.value = freq;
-    g.gain.setValueAtTime(vol || 0.12, t0);
-    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    o.connect(g); g.connect(audioCtx.destination);
-    o.start(t0); o.stop(t0 + dur + 0.02);
-  } catch (e) { /* 音效失敗不影響遊戲 */ }
-}
-function sfx(name) {
-  if (name === "click") tone(660, 0.08, 0, "triangle", 0.08);
-  else if (name === "join") { tone(523, .12, 0, "triangle"); tone(784, .16, .1, "triangle"); }
-  else if (name === "deal") { for (var i = 0; i < 6; i++) tone(380 + i * 90, .09, i * .09, "square", 0.045); }
-  else if (name === "reveal") { tone(523, .14, 0, "triangle"); tone(659, .14, .11, "triangle"); tone(784, .22, .22, "triangle"); }
-  else if (name === "giveup") { tone(392, .18, 0, "triangle"); tone(330, .26, .15, "triangle"); }
-  else if (name === "finish") { [523,659,784,1047].forEach(function (f, i) { tone(f, .24, i * .13, "triangle", 0.13); }); }
-}
+function sfx(name) { /* 音效已移除 */ }
 function confetti() {
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var colors = COLORS.map(function (c) { return c.hex; });
@@ -1413,9 +1408,7 @@ function panelHTML() {
       turnBtn = '<div class="btn-row" style="margin-top:10px"><button class="big-btn ghost" data-action="nextTurn">問完了，換下一位提問</button></div>';
     }
     if (!mine.revealed) {
-      return '<p class="panel-title">你頭上的是誰？</p>' +
-        '<p class="panel-sub">在聊天室輪流提問、聽大家的回答。猜中了或想放棄時，把紙條拿下來對答案。</p>' +
-        dotsHTML(revealedCount, total) +
+      return dotsHTML(revealedCount, total) +
         '<div class="btn-row">' +
           '<button class="big-btn primary" data-action="revealGuessed" ' + (pendingAction ? "disabled" : "") + '>我猜到了！揭曉</button>' +
           '<button class="big-btn ghost" data-action="revealGaveUp" ' + (pendingAction ? "disabled" : "") + '>放棄，看答案</button>' +
@@ -1617,11 +1610,6 @@ function initHome() {
 /* ---------------- 房間工具列 / 橫移畫面 ---------------- */
 function initRoomTools() {
   $("#btn-leave").addEventListener("click", function () { leaveRoom(false); });
-  $("#btn-sound").addEventListener("click", function () {
-    muted = !muted;
-    this.textContent = muted ? "音效：關" : "音效：開";
-    if (!muted) sfx("click");
-  });
   $("#btn-copy-code").addEventListener("click", function () {
     var link = location.origin + location.pathname + "?room=" + roomCode;
     var text = "來玩「猜猜我是誰」！點連結加入我的房間（房號 " + roomCode + " 已自動填好）：\n" + link;
@@ -1722,6 +1710,8 @@ function setChatOpen(open, focusInput) {
   var sheet = $("#chat-sheet");
   if (!sheet) return;
   sheet.classList.toggle("open", chatOpen);
+  var tab = $("#chat-tab");
+  if (tab) tab.setAttribute("aria-expanded", chatOpen ? "true" : "false");
   sheet.setAttribute("aria-hidden", chatOpen ? "false" : "true");
   if (chatOpen) {
     chatSeenCount = (view && view.chat) ? view.chat.length : 0;
@@ -1763,7 +1753,7 @@ function sendChat() {
   inp.focus();
 }
 function initChat() {
-  $("#btn-chat").addEventListener("click", function () { sfx("click"); setChatOpen(!chatOpen, true); });
+  $("#chat-tab").addEventListener("click", function () { sfx("click"); setChatOpen(!chatOpen, true); });
   $("#chat-close").addEventListener("click", function () { setChatOpen(false); });
   $("#chat-send").addEventListener("click", sendChat);
   $("#chat-input").addEventListener("keydown", function (e) {
