@@ -434,7 +434,7 @@
   <section class="hero">
     <div class="cloud c1"></div><div class="cloud c2"></div>
     <h1>猜猜我是誰</h1>
-    <p>每個人寫一張名字紙條，洗牌後舉在頭頂——看得到別人的，就是看不到自己的。大家自由提問，猜猜你到底是誰！</p>
+    <p>每個人寫一張名字紙條，洗牌後舉在頭頂——看得到別人的，就是看不到自己的。輪流提問，猜猜你到底是誰！</p>
     <div class="hero-row" id="hero-row"></div>
   </section>
 
@@ -476,7 +476,7 @@
       <li>房主建立房間，把房號傳給朋友（最多 10 人），人到齊後房主按「開始寫紙條」。</li>
       <li>每個人寫一個名字交出（可以是名人、角色、任何大家認識的人）。全部交齊後自動洗牌發紙條——原則上不會抽到自己寫的那張，單人測試除外。</li>
       <li>每個人把紙條舉在頭頂：你看得到所有人的紙條，唯獨看不到自己的。左右滑動畫面可以看每個人頭上的名字。</li>
-      <li>在你們自己的聊天室自由提問（不用輪流）（例如「我是真人嗎？」「我還活著嗎？」），猜自己是誰。問到的線索可以翻開畫面右邊的便利貼 memo 記下來，隨時收起、隨時再翻開。</li>
+      <li>在你們自己的聊天室輪流提問（例如「我是真人嗎？」「我還活著嗎？」），猜自己是誰。問到的線索可以翻開畫面右邊的便利貼 memo 記下來，隨時收起、隨時再翻開。</li>
       <li>猜到了或放棄，就按揭曉按鈕把紙條拿下來對答案。大家都揭曉後，房主按「再來一局」重新寫紙條。</li>
     </ol>
   </section>
@@ -1164,6 +1164,7 @@ function badgesHTML(p) {
   if (p.id === view.hostId) out.push('<span class="badge warn">房主</span>');
   if (p.isBot) out.push('<span class="badge light">電腦朋友</span>');
   if (!p.online) out.push('<span class="badge">離線</span>');
+  if (view.phase === "guessing" && view.turnId === p.id && !p.revealed) out.push('<span class="badge pink">提問中</span>');
   if (view.phase === "writing") {
     out.push(p.submitted ? '<span class="badge good">已交紙條</span>' : '<span class="badge light">還沒交</span>');
   }
@@ -1205,7 +1206,7 @@ function updateCard(el, p) {
   var isMe = p.id === me.id;
   el.classList.toggle("is-me", isMe);
   el.classList.toggle("offline", !p.online);
-  el.classList.toggle("turn", false);
+  el.classList.toggle("turn", view.phase === "guessing" && view.turnId === p.id && !p.revealed);
   el.classList.toggle("revealed", (view.phase === "guessing" || view.phase === "finished") && p.revealed);
   var info = slipInfo(p);
   var slip = el.querySelector(".slip");
@@ -1267,6 +1268,7 @@ function bannerText() {
   if (view.hostLeft) return { text: "房主已經離開，這個房間結束了。按「離開」回首頁。", warn: true };
   if (hostStale) return { text: "好一陣子沒收到房主的消息，房主可能離線或網路不穩，遊戲會先停在這裡。", warn: true };
   var mine = findPlayer(view, me.id);
+  var turnPlayer = view.turnId ? findPlayer(view, view.turnId) : null;
   if (view.phase === "lobby") {
     return { text: mode === "solo"
       ? "單人測試大廳：加幾個電腦朋友，或直接開始寫紙條（1 人也可以玩，會抽到自己寫的）。"
@@ -1278,7 +1280,7 @@ function bannerText() {
   }
   if (view.phase === "guessing") {
     var revealed = view.players.filter(function (p) { return p.revealed; }).length;
-    var who = "大家自由提問，猜猜自己是誰！";
+    var who = turnPlayer ? (turnPlayer.id === me.id ? "輪到你提問了！" : "輪到「" + turnPlayer.name + "」提問") : "";
     var mineNote = mine && mine.revealed ? "你已經揭曉了，可以幫忙回答別人的問題。" : "你的紙條在你頭上，你看不到——問大家問題猜猜看！";
     return { text: who + "（已揭曉 " + revealed + "/" + view.players.length + "）" + mineNote, warn: false };
   }
@@ -1340,9 +1342,12 @@ function panelHTML() {
   if (view.phase === "guessing") {
     var revealedCount = view.players.filter(function (p) { return p.revealed; }).length;
     var turnBtn = "";
+    if (view.turnId && (view.turnId === me.id || iAmHost)) {
+      turnBtn = '<div class="btn-row" style="margin-top:10px"><button class="big-btn ghost" data-action="nextTurn">問完了，換下一位提問</button></div>';
+    }
     if (!mine.revealed) {
       return '<p class="panel-title">你頭上的是誰？</p>' +
-        '<p class="panel-sub">在聊天室自由提問、聽大家的回答，不用輪流。猜中了或想放棄時，把紙條拿下來對答案。</p>' +
+        '<p class="panel-sub">在聊天室輪流提問、聽大家的回答。猜中了或想放棄時，把紙條拿下來對答案。</p>' +
         dotsHTML(revealedCount, total) +
         '<div class="btn-row">' +
           '<button class="big-btn primary" data-action="revealGuessed" ' + (pendingAction ? "disabled" : "") + '>我猜到了！揭曉</button>' +
