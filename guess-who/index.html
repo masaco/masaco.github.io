@@ -348,6 +348,15 @@
   .hero .mini{margin-top:44px}
   #preview{margin-top:40px}
 
+  .tab-preview{
+    position:absolute; z-index:7; top:58px; max-width:min(46vw,300px);
+    padding:6px 11px; border-radius:11px; font-size:12.5px; font-weight:800; line-height:1.35;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    box-shadow:0 4px 12px rgba(0,0,0,.18); cursor:pointer; text-align:left;
+  }
+  #chat-preview{left:10px; background:rgba(216,240,255,.94); color:#14486b}
+  #memo-preview{right:10px; background:rgba(255,246,201,.94); color:#5c4a12}
+
   /* ---------- 聊天室 ---------- */
   #chat-sheet{
     position:absolute; z-index:10; top:10px; left:10px; bottom:10px;
@@ -557,6 +566,7 @@
     <button id="chat-tab" aria-expanded="false" aria-controls="chat-sheet">
       <span class="chat-tab-icon" aria-hidden="true">💬</span>聊天室<span id="chat-badge"></span>
     </button>
+    <button class="tab-preview hidden" id="chat-preview" aria-label="最新聊天訊息"></button>
     <aside id="chat-sheet" aria-hidden="true" aria-label="聊天室">
       <div class="chat-head">
         <span class="chat-title">聊天室</span>
@@ -571,6 +581,7 @@
     <button id="memo-tab" aria-expanded="false" aria-controls="memo-sheet">
       <span class="memo-tab-pencil" aria-hidden="true">✎</span>線索 memo
     </button>
+    <button class="tab-preview hidden" id="memo-preview" aria-label="最新線索"></button>
     <aside id="memo-sheet" aria-hidden="true" aria-label="線索 memo">
       <div class="memo-head">
         <span class="memo-title">我的線索<span class="memo-dots" aria-hidden="true"><i style="background:#2f9df4"></i><i style="background:#ff5d8f"></i><i style="background:#35c759"></i></span></span>
@@ -1438,7 +1449,7 @@ function bannerText() {
   if (view.phase === "lobby") {
     return { text: mode === "solo"
       ? "單人測試大廳：加幾個電腦朋友，或直接開始寫紙條（1 人也可以玩，會抽到自己寫的）。"
-      : "等朋友加入中——把房號 " + roomCode + " 傳給他們，人到齊後房主開始。", warn: false };
+      : "等朋友加入中—房號" + roomCode, warn: false };
   }
   if (view.phase === "writing") {
     var done = view.players.filter(function (p) { return p.submitted; }).length;
@@ -1498,7 +1509,7 @@ function panelHTML() {
       (waiting.length ? "還在等：" + esc(waiting.join("、")) : "全交齊了，準備發紙條…") + '</p>' +
       dotsHTML(done, total) +
       '<div class="write-row">' +
-        '<input class="text-input" id="slip-input" maxlength="12" placeholder="例如：皮卡丘" autocomplete="off" value="' + esc(mine.slipText || "") + '" />' +
+        '<input class="text-input" id="slip-input" maxlength="12" placeholder="例如：田柾國" autocomplete="off" value="' + esc(mine.slipText || "") + '" />' +
         '<button class="big-btn pink" data-action="submitSlip">' + (mine.submitted ? "修改紙條" : "交出紙條") + '</button>' +
       '</div>' +
       (mine.submitted ? '<p class="panel-sub" style="margin:10px 0 0">你寫的是「' + esc(mine.slipText) + '」，全交齊前都可以改。</p>' : "");
@@ -1775,6 +1786,7 @@ function setMemoOpen(open, focusInput) {
   var sheet = $("#memo-sheet"), tab = $("#memo-tab");
   if (!sheet || !tab) return;
   sheet.classList.toggle("open", memoOpen);
+  updateMemoPreview();
   sheet.setAttribute("aria-hidden", memoOpen ? "false" : "true");
   tab.setAttribute("aria-expanded", memoOpen ? "true" : "false");
   if (memoOpen && focusInput) {
@@ -1789,8 +1801,20 @@ function setMemoOpen(open, focusInput) {
 function clearMemo() {
   var inp = $("#memo-input");
   if (inp) inp.value = "";
+  updateMemoPreview();
+}
+function updateMemoPreview() {
+  var prev = $("#memo-preview"), inp = $("#memo-input");
+  if (!prev || !inp) return;
+  var lines = inp.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+  if (!memoOpen && lines.length) {
+    prev.textContent = lines[lines.length - 1];
+    prev.classList.remove("hidden");
+  } else prev.classList.add("hidden");
 }
 function initMemo() {
+  $("#memo-input").addEventListener("input", updateMemoPreview);
+  $("#memo-preview").addEventListener("click", function () { setMemoOpen(true, true); });
   $("#memo-tab").addEventListener("click", function () {
     sfx("click");
     setMemoOpen(true, true);
@@ -1828,7 +1852,9 @@ function setChatOpen(open, focusInput) {
   sheet.setAttribute("aria-hidden", chatOpen ? "false" : "true");
   if (chatOpen) {
     chatSeenCount = (view && view.chat) ? view.chat.length : 0;
-    renderChat();
+  }
+  renderChat();
+  if (chatOpen) {
     if (focusInput) later(300, function () { if (chatOpen) $("#chat-input").focus(); });
   }
 }
@@ -1841,6 +1867,14 @@ function renderChat() {
   var badge = $("#chat-badge");
   badge.style.display = unread > 0 ? "flex" : "none";
   badge.textContent = unread > 9 ? "9+" : String(unread);
+  var prev = $("#chat-preview");
+  if (prev) {
+    if (!chatOpen && msgs.length) {
+      var last = msgs[msgs.length - 1];
+      prev.textContent = (last.id === me.id ? "你" : last.name) + "：" + last.text;
+      prev.classList.remove("hidden");
+    } else prev.classList.add("hidden");
+  }
   var sig = msgs.length + "|" + (msgs.length ? msgs[msgs.length - 1].ts : 0);
   if (list.dataset.sig === sig) return;
   list.dataset.sig = sig;
@@ -1868,6 +1902,7 @@ function sendChat() {
 function initChat() {
   $("#chat-tab").addEventListener("click", function () { sfx("click"); setChatOpen(!chatOpen, true); });
   $("#chat-close").addEventListener("click", function () { setChatOpen(false); });
+  $("#chat-preview").addEventListener("click", function () { setChatOpen(true, true); });
   $("#chat-send").addEventListener("click", sendChat);
   $("#chat-input").addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); sendChat(); }
