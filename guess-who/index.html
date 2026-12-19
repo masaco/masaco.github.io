@@ -515,6 +515,9 @@
           <button class="big-btn pink" id="btn-join">加入</button>
         </div>
         <button class="big-btn ghost" id="btn-solo">單人測試（可加電腦朋友）</button>
+        <label class="f-label" for="gemini-key">電腦玩家 AI（Gemini API key，選填）</label>
+        <input class="text-input" id="gemini-key" type="password" placeholder="貼上你的 Gemini API key" autocomplete="off" />
+        <p class="note">想跟電腦玩家聊天猜題的話，自己填免費的 Gemini API key（到 Google AI Studio 申請）。放心：key 只存在你自己的瀏覽器裡，<b>不會上傳</b>到任何伺服器，只會在電腦玩家要回答時，直接拿去向 Google 發送請求使用 XD 沒填也可以玩，電腦玩家只是不會聊天。</p>
       </div>
       <p class="note">連線透過公開中繼傳送遊戲狀態，房號等於鑰匙，請只傳給要一起玩的朋友，不要公開貼出來。斷線或重新整理後會自動重新加入同一個房間。</p>
     </section>
@@ -770,6 +773,7 @@ function viewFor(st, pid) {
   return out;
 }
 function resetRoundFields(st) {
+  botQA = {}; pendingBotQ = null; botTurnKey = "";
   st.players.forEach(function (p) {
     p.submitted = false; p.slipText = ""; p.assignedText = ""; p.assignedAuthorId = "";
     p.revealed = false; p.result = null;
@@ -818,6 +822,97 @@ function checkFinish(st) {
   }
   return false;
 }
+/* ---------------- 電腦玩家 AI（Gemini，使用者自填 key） ----------------
+   key 只存 localStorage，請求直接從瀏覽器送到 Google，不經過任何中間伺服器。 */
+function geminiKey() { try { return localStorage.getItem("guesswho.geminiKey") || ""; } catch (e) { return ""; } }
+function geminiAsk(prompt) {
+  var key = geminiKey();
+  if (!key) return Promise.resolve(null);
+  return fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { maxOutputTokens: 80, temperature: 0.7 }
+    })
+  }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) {
+      try { return j.candidates[0].content.parts.map(function (x) { return x.text || ""; }).join("").trim(); }
+      catch (e) { return null; }
+    }).catch(function () { return null; });
+}
+var botQA = {};            /* botId -> [{q,a}] */
+var pendingBotQ = null;     /* {botId, question} */
+var botTurnKey = "";
+function botSay(bot, text) { applyIntent({ type: "chat", id: bot.id, text: text }); }
+function handleBotChat(userText) {
+  if (mode !== "solo" || !truth || truth.phase !== "guessing") return;
+  var mine = findPlayer(truth, me.id);
+  if (pendingBotQ) {
+    var bot = findPlayer(truth, pendingBotQ.botId);
+    var q = pendingBotQ.question;
+    pendingBotQ = null;
+    if (!bot || bot.revealed) return;
+    if (!botQA[bot.id]) botQA[bot.id] = [];
+    botQA[bot.id].push({ q: q, a: userText });
+    var history = botQA[bot.id].map(function (x) { return "問：" + x.q + " 答：" + x.a; }).join("\n");
+    geminiAsk("你在玩猜猜我是誰，你頭上有一張寫著某個名字（名人、角色或東西）的紙條，你看不到。" +
+      "以下是你問過的問題和得到的回答：\n" + history +
+      "\n如果你已經很有把握知道自己是誰，只回覆那個名字（不要其他文字）。還不確定就只回覆「繼續」兩個字。")
+    .then(function (ans) {
+      if (!truth || truth.phase !== "guessing" || bot.revealed) return;
+      if (ans && ans !== "繼續" && ans.length <= 12) {
+        botSay(bot, "我猜我是「" + ans + "」！");
+        later(900, function () {
+          applyIntent({ type: "reveal", id: bot.id, result: "guessed" });
+          if (truth && truth.turnId === bot.id) applyIntent({ type: "nextTurn", id: bot.id });
+        });
+      } else {
+        applyIntent({ type: "nextTurn", id: bot.id });
+      }
+    });
+    return;
+  }
+  if (!mine || mine.revealed) return;
+  var answerer = truth.players.filter(function (x) { return x.isBot && !x.revealed; })[0];
+  if (!answerer) return;
+  if (!geminiKey()) {
+    botSay(answerer, "（我沒設定 API key，沒辦法回答你 XD 回首頁填一下就可以聊了）");
+    return;
+  }
+  geminiAsk("你在玩猜猜我是誰。對方頭上的紙條寫的是「" + mine.assignedText + "」，他看不到，正在問你問題想猜出來。" +
+    "他的問題是：「" + userText + "」請用繁體中文簡短回答，先回答「是」或「不是」或「不確定」，可以再補一句話，但絕對不能直接說出紙條上的名字。")
+  .then(function (ans) {
+    if (ans && truth && truth.phase === "guessing") botSay(answerer, ans.slice(0, 120));
+  });
+}
+function maybeBotTurn() {
+  if (mode !== "solo" || !truth || truth.phase !== "guessing") return;
+  var bot = truth.turnId ? findPlayer(truth, truth.turnId) : null;
+  if (!bot || !bot.isBot || bot.revealed || pendingBotQ) return;
+  var key = truth.round + "|" + bot.id + "|" + (truth.chat ? truth.chat.length : 0);
+  if (botTurnKey === key) return;
+  botTurnKey = key;
+  later(1200, function () {
+    if (!truth || truth.phase !== "guessing" || truth.turnId !== bot.id || bot.revealed) return;
+    if (!geminiKey()) {
+      botSay(bot, "（沒設定 API key，我先跳過這回合）");
+      later(600, function () { applyIntent({ type: "nextTurn", id: bot.id }); });
+      return;
+    }
+    var history = (botQA[bot.id] || []).map(function (x) { return "問：" + x.q + " 答：" + x.a; }).join("\n");
+    geminiAsk("你在玩猜猜我是誰，你頭上有一張寫著某個名字（名人、角色或東西）的紙條，你看不到，現在輪到你提問。" +
+      (history ? "你之前問過：\n" + history + "\n" : "") +
+      "請提出一個新的、可以用是或不是回答的問題，幫助你縮小範圍。只回覆問題本身，繁體中文，一句話。")
+    .then(function (q) {
+      if (!truth || truth.phase !== "guessing" || truth.turnId !== bot.id) return;
+      var question = (q || "我是真人嗎？").slice(0, 60);
+      pendingBotQ = { botId: bot.id, question: question };
+      botSay(bot, question + "（在聊天室回我是或不是）");
+      setChatOpen(true, false);
+    });
+  });
+}
 function botsSubmit(st) {
   if (mode !== "solo" || !st) return;
   var used = {};
@@ -826,9 +921,15 @@ function botsSubmit(st) {
     later(700 + i * 650 + Math.random() * 500, function () {
       if (!truth || truth.phase !== "writing") return;
       var pool = BOT_SLIPS.filter(function (s) { return !used[s]; });
-      var text = pool.length ? pool[Math.floor(Math.random() * pool.length)] : BOT_SLIPS[0];
-      used[text] = true;
-      applyIntent({ type: "submit", id: bot.id, text: text });
+      var fallback = pool.length ? pool[Math.floor(Math.random() * pool.length)] : BOT_SLIPS[0];
+      geminiAsk("你在玩猜猜我是誰，要寫一張紙條給別人猜。請想一個大家都認識的名人、動畫角色或東西的名字，" +
+        "不要用這些：" + Object.keys(used).join("、") + "。只回覆名字本身，12 個字以內，繁體中文。")
+      .then(function (ans) {
+        if (!truth || truth.phase !== "writing" || bot.submitted) return;
+        var text = (ans && ans.length <= 12 && !used[ans]) ? ans : fallback;
+        used[text] = true;
+        applyIntent({ type: "submit", id: bot.id, text: text });
+      });
     });
   });
 }
@@ -872,6 +973,7 @@ function applyIntent(it) {
     if (!st.chat) st.chat = [];
     st.chat.push({ id: actor.id, name: actor.name, sticker: actor.sticker, text: msgText, ts: Date.now() });
     if (st.chat.length > 100) st.chat = st.chat.slice(-100);
+    if (mode === "solo" && actor.id === me.id) later(30, function () { handleBotChat(msgText); });
   } else if (it.type === "ping") {
     if (!actor) { changed = false; }
     else {
@@ -1210,6 +1312,7 @@ function renderFromTruth() {
   view = viewFor(truth, me.id);
   lastStateAt = Date.now();
   render();
+  maybeBotTurn();
 }
 
 /* ---------------- 畫面渲染 ---------------- */
@@ -1602,6 +1705,16 @@ function initHome() {
   $("#btn-create").addEventListener("click", createRoom);
   $("#btn-join").addEventListener("click", joinRoom);
   $("#btn-solo").addEventListener("click", startSolo);
+  var keyInput = $("#gemini-key");
+  if (keyInput) {
+    keyInput.value = geminiKey();
+    keyInput.addEventListener("input", function () {
+      try {
+        if (this.value.trim()) localStorage.setItem("guesswho.geminiKey", this.value.trim());
+        else localStorage.removeItem("guesswho.geminiKey");
+      } catch (e) {}
+    });
+  }
   $("#join-code").addEventListener("input", function () {
     this.value = this.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 7);
   });
