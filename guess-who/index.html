@@ -110,24 +110,25 @@
   /* ---------- Room layout ---------- */
   #room{display:flex; flex-direction:column; height:100dvh; max-width:1280px; margin:0 auto}
   .topbar{
-    display:flex; align-items:center; gap:8px; padding:10px 12px; flex-wrap:wrap;
+    display:flex; align-items:center; gap:6px; padding:6px 8px; flex-wrap:nowrap; overflow:hidden;
     background:var(--panel); border-bottom:1px solid var(--line); z-index:5;
   }
+  .topbar > *{flex-shrink:1; min-width:0; white-space:nowrap}
   .room-chip{
     display:flex; align-items:center; gap:8px; background:var(--chip); border:2px dashed var(--accent);
-    border-radius:13px; padding:6px 8px 6px 13px; font-weight:900;
+    border-radius:11px; padding:4px 6px 4px 9px; font-weight:900; gap:6px;
   }
-  .room-chip .code{font-size:19px; letter-spacing:.16em}
+  .room-chip .code{font-size:clamp(13px,3.6vw,18px); letter-spacing:.1em}
   .room-chip .lbl{font-size:11px; color:var(--ink-soft); font-weight:800}
-  .chip-btn{background:var(--accent); color:#fff; border-radius:9px; padding:7px 12px; font-weight:800; font-size:13px; min-height:36px}
-  .phase-pill{background:var(--accent-2); color:#fff; font-weight:900; font-size:13.5px; padding:8px 14px; border-radius:999px}
-  .count-pill{background:var(--chip); color:var(--ink); font-weight:800; font-size:13.5px; padding:8px 13px; border-radius:999px}
-  .topbar .spacer{flex:1}
-  .tool-btn{background:var(--panel-2); color:var(--ink); border:1.5px solid var(--line); border-radius:11px; padding:8px 13px; font-weight:800; font-size:13.5px; min-height:40px}
+  .chip-btn{background:var(--accent); color:#fff; border-radius:8px; padding:5px 8px; font-weight:800; font-size:clamp(11px,3vw,13px); min-height:30px; white-space:nowrap}
+  .phase-pill{background:var(--accent-2); color:#fff; font-weight:900; font-size:clamp(11px,3vw,13.5px); padding:6px 10px; border-radius:999px}
+  .count-pill{background:var(--chip); color:var(--ink); font-weight:800; font-size:clamp(11px,3vw,13.5px); padding:6px 9px; border-radius:999px}
+  .topbar .spacer{flex:1 1 auto}
+  .tool-btn{background:var(--panel-2); color:var(--ink); border:1.5px solid var(--line); border-radius:10px; padding:6px 9px; font-weight:800; font-size:clamp(11px,3vw,13.5px); min-height:34px; white-space:nowrap}
   .tool-btn.danger{color:var(--bad)}
 
   #banner{
-    padding:9px 14px; text-align:center; font-weight:800; font-size:15px; line-height:1.5;
+    padding:6px 10px; text-align:center; font-weight:800; font-size:clamp(12.5px,3.4vw,15px); line-height:1.4;
     background:var(--chip); color:var(--ink); border-bottom:1px solid var(--line);
   }
   #banner.warn{background:#fff1d6; color:#7a4a00}
@@ -157,7 +158,7 @@
   }
   #stage{
     position:relative; z-index:2; height:100%; display:flex; align-items:flex-end;
-    gap:6px; padding:14px 22px 12px; overflow-x:auto; overflow-y:hidden;
+    gap:6px; padding:16px 22px 8px; overflow-x:auto; overflow-y:hidden;
     scrollbar-width:none; cursor:grab; touch-action:pan-x pan-y;
   }
   #stage::-webkit-scrollbar{display:none}
@@ -179,7 +180,7 @@
   #memo-tab{
     position:absolute; z-index:8; top:12px; right:10px;
     display:flex; align-items:center; gap:6px;
-    padding:10px 14px 9px; min-height:44px;
+    padding:7px 11px 6px; min-height:36px;
     background:linear-gradient(160deg,#fff6c9,#ffe98f);
     color:#5c4a12; font-weight:900; font-size:14.5px; letter-spacing:.04em;
     border-radius:5px 13px 7px 15px / 12px 5px 14px 7px;
@@ -263,12 +264,12 @@
 
   /* ---------- Player card / character ---------- */
   .player-card{
-    position:relative; flex:0 0 auto; width:172px; padding-top:2px; text-align:center;
+    position:relative; flex:0 0 auto; width:min(172px,30dvh); padding-top:2px; text-align:center;
     scroll-snap-align:center;
   }
-  @media (max-width:560px){ .player-card{width:156px} }
+  @media (max-width:560px){ .player-card{width:min(156px,30dvh)} }
   .player-card .slip{
-    position:absolute; z-index:6; left:50%; top:0; width:138px; min-height:54px;
+    position:absolute; z-index:6; left:50%; top:0; width:min(138px,24dvh); min-height:44px;
     transform:translateX(-50%) rotate(-2deg);
     background:var(--paper); color:var(--paper-ink); border-radius:7px;
     box-shadow:0 5px 14px rgba(60,40,0,.28), inset 0 0 0 1.5px rgba(180,150,80,.35);
@@ -293,12 +294,12 @@
   .player-card .slip.blank .slip-text{font-size:15px; font-weight:800}
   .player-card.revealed .slip{top:150px; transform:translateX(-50%) rotate(0deg)}
   @media (max-width:560px){ .player-card.revealed .slip{top:140px} }
-  .player-card .char{position:relative; width:150px; margin:46px auto 0}
-  @media (max-width:560px){ .player-card .char{width:136px} }
+  .player-card .char{position:relative; width:min(150px,26dvh); margin:min(46px,8dvh) auto 0}
+  @media (max-width:560px){ .player-card .char{width:min(136px,26dvh)} }
   .player-card .char svg{display:block; width:100%; height:auto; overflow:visible}
   .player-card .face{
     position:absolute; left:50%; top:31%; transform:translate(-50%,-50%);
-    font-size:46px; line-height:1; filter:drop-shadow(0 2px 2px rgba(0,0,0,.15)); pointer-events:none;
+    font-size:min(46px,8dvh); line-height:1; filter:drop-shadow(0 2px 2px rgba(0,0,0,.15)); pointer-events:none;
   }
   @media (max-width:560px){ .player-card .face{font-size:42px} }
   .player-card .arm-up{transform-origin:112px 128px; transition:transform .85s cubic-bezier(.34,1.3,.5,1)}
@@ -347,14 +348,45 @@
   .hero .mini{margin-top:44px}
   #preview{margin-top:40px}
 
+  /* ---------- 聊天室 ---------- */
+  #chat-sheet{
+    position:absolute; z-index:10; top:10px; left:10px; bottom:10px;
+    width:clamp(260px,36%,380px); max-width:88vw;
+    display:flex; flex-direction:column;
+    background:var(--panel); color:var(--ink);
+    border:1px solid var(--line); border-radius:18px;
+    box-shadow:8px 14px 34px rgba(0,0,0,.32);
+    transform:translateX(calc(-100% - 24px));
+    visibility:hidden;
+    transition:transform .4s cubic-bezier(.3,1.2,.45,1), visibility 0s linear .4s;
+  }
+  #chat-sheet.open{transform:translateX(0); visibility:visible; transition:transform .4s cubic-bezier(.3,1.2,.45,1), visibility 0s}
+  .chat-head{display:flex; align-items:center; gap:8px; padding:12px 14px 8px; border-bottom:1px solid var(--line)}
+  .chat-title{flex:1; font-weight:900; font-size:16px}
+  .chat-close{flex:0 0 auto; min-height:34px; padding:6px 12px; background:var(--panel-2); color:var(--ink);
+    font-weight:900; font-size:13px; border:1.5px solid var(--line); border-radius:999px}
+  #chat-list{flex:1; min-height:0; overflow-y:auto; padding:10px 12px; display:flex; flex-direction:column; gap:8px}
+  .chat-msg{max-width:88%; align-self:flex-start; background:var(--panel-2); border:1px solid var(--line);
+    border-radius:14px 14px 14px 4px; padding:7px 11px; font-size:14px; line-height:1.45; word-break:break-word}
+  .chat-msg.mine{align-self:flex-end; background:var(--accent); color:#fff; border-color:transparent; border-radius:14px 14px 4px 14px}
+  .chat-msg .chat-who{display:block; font-size:11.5px; font-weight:900; opacity:.75; margin-bottom:2px}
+  .chat-empty{color:var(--ink-soft); font-size:13px; font-weight:700; text-align:center; margin:auto}
+  .chat-input-row{display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px)); border-top:1px solid var(--line)}
+  .chat-input-row .text-input{flex:1; min-width:0}
+  .chat-input-row .big-btn{width:auto; padding:10px 16px}
+  #btn-chat{position:relative}
+  #chat-badge{position:absolute; top:-6px; right:-6px; min-width:19px; height:19px; padding:0 5px;
+    background:var(--accent-2); color:#fff; border-radius:999px; font-size:11px; font-weight:900;
+    display:none; align-items:center; justify-content:center}
+
   /* ---------- Action panel ---------- */
   #panel{
-    background:var(--panel); border-top:1px solid var(--line); padding:13px 14px calc(13px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:var(--panel); border-top:1px solid var(--line); padding:9px 12px calc(9px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     z-index:5;
   }
   .panel-inner{max-width:760px; margin:0 auto}
   .panel-title{font-weight:900; font-size:16.5px; margin:0 0 4px; text-align:center}
-  .panel-sub{color:var(--ink-soft); font-size:13.5px; text-align:center; margin:0 0 11px; line-height:1.55}
+  .panel-sub{color:var(--ink-soft); font-size:13px; text-align:center; margin:0 0 8px; line-height:1.45}
   .btn-row{display:flex; gap:10px}
   .btn-row .big-btn{flex:1}
   .write-row{display:flex; gap:9px}
@@ -412,9 +444,9 @@
   #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
   .confetti-piece{position:fixed; z-index:55; width:10px; height:15px; border-radius:2px; pointer-events:none}
   @media (min-width:900px){
-    .player-card{width:204px}
-    .player-card .char{width:178px; margin-top:52px}
-    .player-card .slip{width:164px; min-height:62px}
+    .player-card{width:min(204px,32dvh)}
+    .player-card .char{width:min(178px,28dvh); margin-top:min(52px,8dvh)}
+    .player-card .slip{width:min(164px,26dvh); min-height:52px}
     .player-card .slip .slip-text{font-size:28px}
     .player-card .slip.len-m .slip-text{font-size:23px}
     .player-card .slip.len-l .slip-text{font-size:19px}
@@ -466,7 +498,7 @@
         </div>
         <button class="big-btn ghost" id="btn-solo">單人測試（可加電腦朋友）</button>
       </div>
-      <p class="note">連線透過公開中繼傳送遊戲狀態，房號等於鑰匙，請只傳給要一起玩的朋友，不要公開貼出來。重新整理頁面會離開房間。</p>
+      <p class="note">連線透過公開中繼傳送遊戲狀態，房號等於鑰匙，請只傳給要一起玩的朋友，不要公開貼出來。斷線或重新整理後會自動重新加入同一個房間。</p>
     </section>
   </div>
 
@@ -487,12 +519,13 @@
 <div id="room" class="hidden">
   <div class="topbar">
     <div class="room-chip" id="room-chip">
-      <span><span class="lbl">房號</span><br /><span class="code" id="room-code-text">------</span></span>
+      <span><span class="lbl">房號</span> <span class="code" id="room-code-text">------</span></span>
       <button class="chip-btn" id="btn-copy-code">複製邀請</button>
     </div>
     <span class="phase-pill" id="phase-pill">大廳</span>
     <span class="count-pill" id="count-pill">1 人</span>
     <span class="spacer"></span>
+    <button class="tool-btn" id="btn-chat">聊天<span id="chat-badge"></span></button>
     <button class="tool-btn" id="btn-sound">音效：開</button>
     <button class="tool-btn danger" id="btn-leave">離開</button>
   </div>
@@ -502,6 +535,17 @@
     <button class="pan-btn hidden" id="pan-left" aria-label="往左看">‹</button>
     <button class="pan-btn hidden" id="pan-right" aria-label="往右看">›</button>
     <div class="scroll-hint hidden" id="scroll-hint">左右滑動，看大家頭上的紙條</div>
+    <aside id="chat-sheet" aria-hidden="true" aria-label="聊天室">
+      <div class="chat-head">
+        <span class="chat-title">聊天室</span>
+        <button class="chat-close" id="chat-close">收起 ‹</button>
+      </div>
+      <div id="chat-list"></div>
+      <div class="chat-input-row">
+        <input class="text-input" id="chat-input" maxlength="120" placeholder="打字聊天…" autocomplete="off" />
+        <button class="big-btn primary" id="chat-send">送出</button>
+      </div>
+    </aside>
     <button id="memo-tab" aria-expanded="false" aria-controls="memo-sheet">
       <span class="memo-tab-pencil" aria-hidden="true">✎</span>線索 memo
     </button>
@@ -705,7 +749,7 @@ function newPlayer(p, isBot) {
 function newState(code) {
   return {
     v: 1, roomCode: code, hostId: me.id, phase: "lobby", round: 1,
-    players: [newPlayer(me, false)], turnId: null, hostLeft: false, updatedAt: Date.now()
+    players: [newPlayer(me, false)], turnId: null, hostLeft: false, chat: [], updatedAt: Date.now()
   };
 }
 function findPlayer(st, id) {
@@ -716,7 +760,7 @@ function findPlayer(st, id) {
 function viewFor(st, pid) {
   var out = {
     v: 1, roomCode: st.roomCode, hostId: st.hostId, phase: st.phase, round: st.round,
-    turnId: st.turnId, hostLeft: st.hostLeft, updatedAt: Date.now(), players: []
+    turnId: st.turnId, hostLeft: st.hostLeft, chat: (st.chat || []).slice(-60), updatedAt: Date.now(), players: []
   };
   st.players.forEach(function (q) {
     var canSeeAssigned = q.id !== pid || q.revealed || st.phase === "finished";
@@ -826,6 +870,13 @@ function applyIntent(it) {
       sendViewTo(incoming.id, { error: "inprogress", phase: st.phase });
       return;
     }
+  } else if (it.type === "chat") {
+    if (!actor) return;
+    var msgText = clampText(it.text, 120);
+    if (!msgText) return;
+    if (!st.chat) st.chat = [];
+    st.chat.push({ id: actor.id, name: actor.name, sticker: actor.sticker, text: msgText, ts: Date.now() });
+    if (st.chat.length > 100) st.chat = st.chat.slice(-100);
   } else if (it.type === "ping") {
     if (!actor) { changed = false; }
     else {
@@ -922,6 +973,17 @@ function sendIntent(it) {
   }
 }
 
+/* ---------------- 本機保存：斷線重連 ---------------- */
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function saveProfile() { lsSet("guesswho.profile", { id: me.id, name: me.name, sticker: me.sticker, color: me.color }); }
+function saveSession() {
+  if (mode === "host" || mode === "guest") lsSet("guesswho.session", { mode: mode, roomCode: roomCode });
+  if (mode === "host" && truth) lsSet("guesswho.truth", truth);
+}
+function clearSession() { lsDel("guesswho.session"); lsDel("guesswho.truth"); }
+
 /* ---------------- MQTT 連線 ---------------- */
 function topicBase() { return "muse-guess-who/v1/" + roomCode + "/"; }
 function sendViewTo(pid, payload) {
@@ -930,6 +992,7 @@ function sendViewTo(pid, payload) {
 }
 function publishViews() {
   if (mode !== "host" || !truth) return;
+  saveSession();
   truth.players.forEach(function (p) {
     if (p.id === me.id || p.isBot) return;
     sendViewTo(p.id, viewFor(truth, p.id));
@@ -979,6 +1042,7 @@ function showConfirm(title, msg, okText, cb) {
 }
 
 function enterRoomUI() {
+  saveProfile(); saveSession();
   $("#home").classList.add("hidden");
   $("#room").classList.remove("hidden");
   $("#room-code-text").textContent = roomCode || "單人測試";
@@ -1089,6 +1153,9 @@ function joinRoom() {
     });
     client.on("connect", function () {
       client.subscribe(topicBase() + "state/" + me.id, { qos: 1 });
+      client.publish(topicBase() + "intent",
+        JSON.stringify({ type: "join", player: { id: me.id, name: me.name, sticker: me.sticker, color: me.color } }),
+        { qos: 1 });
     });
     enterRoomUI();
     startGuestTimers();
@@ -1129,6 +1196,7 @@ function leaveRoom(silent) {
     } catch (e) {}
     var c = client;
     later(350, function () { try { if (c) c.end(true); } catch (e) {} });
+    clearSession();
     client = null; truth = null; view = null; viewError = null;
     mode = null; roomCode = ""; cardEls = {}; prevPhase = null; hostStale = false;
     setMemoOpen(false); clearMemo();
@@ -1281,8 +1349,7 @@ function bannerText() {
   if (view.phase === "guessing") {
     var revealed = view.players.filter(function (p) { return p.revealed; }).length;
     var who = turnPlayer ? (turnPlayer.id === me.id ? "輪到你提問了！" : "輪到「" + turnPlayer.name + "」提問") : "";
-    var mineNote = mine && mine.revealed ? "你已經揭曉了，可以幫忙回答別人的問題。" : "你的紙條在你頭上，你看不到——問大家問題猜猜看！";
-    return { text: who + "（已揭曉 " + revealed + "/" + view.players.length + "）" + mineNote, warn: false };
+    return { text: who + "（已揭曉 " + revealed + "/" + view.players.length + "）", warn: false };
   }
   if (view.phase === "finished") return { text: "全部揭曉完畢！看看大家分別是誰，房主可以再來一局。", warn: false };
   return { text: "", warn: false };
@@ -1383,19 +1450,20 @@ function render() {
   /* 保留正在輸入的紙條內容與焦點，避免別人交紙條時把你打的字洗掉 */
   var active = document.activeElement;
   var saved = null;
-  if (active && active.id === "slip-input") {
-    saved = { value: active.value, start: active.selectionStart };
+  if (active && (active.id === "slip-input" || active.id === "chat-input")) {
+    saved = { id: active.id, value: active.value, start: active.selectionStart };
   }
-  $("#phase-pill").textContent = view ? ("第 " + view.round + " 局 · " + (PHASE_LABEL[view.phase] || view.phase)) : "連線中";
+  $("#phase-pill").textContent = view ? ("第 " + view.round + " 局") : "連線中";
   $("#count-pill").textContent = view ? (view.players.length + " / 10 人") : "— 人";
   var b = bannerText();
   var banner = $("#banner");
   banner.textContent = b.text;
   banner.className = b.warn ? "warn" : "";
   if (view) renderStage();
+  renderChat();
   $("#panel-inner").innerHTML = panelHTML();
   if (saved) {
-    var inp = $("#slip-input");
+    var inp = $("#" + saved.id);
     if (inp) {
       inp.value = saved.value;
       inp.focus();
@@ -1490,6 +1558,7 @@ function readProfile() {
     return false;
   }
   me.name = name;
+  saveProfile();
   return true;
 }
 function renderPreview() {
@@ -1554,7 +1623,8 @@ function initRoomTools() {
     if (!muted) sfx("click");
   });
   $("#btn-copy-code").addEventListener("click", function () {
-    var text = "來玩「猜猜我是誰」！打開遊戲頁面，輸入房號 " + roomCode + " 加入我的房間。";
+    var link = location.origin + location.pathname + "?room=" + roomCode;
+    var text = "來玩「猜猜我是誰」！點連結加入我的房間（房號 " + roomCode + " 已自動填好）：\n" + link;
     function done() { toast("邀請文字複製好了，貼給朋友吧"); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text); done(); });
@@ -1645,9 +1715,126 @@ function initMemo() {
   });
 }
 
+/* ---------------- 聊天室 ---------------- */
+var chatOpen = false, chatSeenCount = 0;
+function setChatOpen(open, focusInput) {
+  chatOpen = !!open;
+  var sheet = $("#chat-sheet");
+  if (!sheet) return;
+  sheet.classList.toggle("open", chatOpen);
+  sheet.setAttribute("aria-hidden", chatOpen ? "false" : "true");
+  if (chatOpen) {
+    chatSeenCount = (view && view.chat) ? view.chat.length : 0;
+    renderChat();
+    if (focusInput) later(300, function () { if (chatOpen) $("#chat-input").focus(); });
+  }
+}
+function renderChat() {
+  var list = $("#chat-list");
+  if (!list) return;
+  var msgs = (view && view.chat) || [];
+  if (chatOpen) chatSeenCount = msgs.length;
+  var unread = Math.max(0, msgs.length - chatSeenCount);
+  var badge = $("#chat-badge");
+  badge.style.display = unread > 0 ? "flex" : "none";
+  badge.textContent = unread > 9 ? "9+" : String(unread);
+  var sig = msgs.length + "|" + (msgs.length ? msgs[msgs.length - 1].ts : 0);
+  if (list.dataset.sig === sig) return;
+  list.dataset.sig = sig;
+  if (!msgs.length) {
+    list.innerHTML = '<div class="chat-empty">還沒有訊息，打聲招呼吧</div>';
+    return;
+  }
+  list.innerHTML = msgs.map(function (m) {
+    var mine = m.id === me.id;
+    return '<div class="chat-msg' + (mine ? " mine" : "") + '">' +
+      (mine ? "" : '<span class="chat-who">' + esc(m.sticker || "") + " " + esc(m.name) + "</span>") +
+      esc(m.text) + "</div>";
+  }).join("");
+  list.scrollTop = list.scrollHeight;
+}
+function sendChat() {
+  var inp = $("#chat-input");
+  var text = clampText(inp.value, 120);
+  if (!text) return;
+  inp.value = "";
+  sfx("click");
+  sendIntent({ type: "chat", id: me.id, text: text });
+  inp.focus();
+}
+function initChat() {
+  $("#btn-chat").addEventListener("click", function () { sfx("click"); setChatOpen(!chatOpen, true); });
+  $("#chat-close").addEventListener("click", function () { setChatOpen(false); });
+  $("#chat-send").addEventListener("click", sendChat);
+  $("#chat-input").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); sendChat(); }
+  });
+}
+
+/* ---------------- 還原個人資料 / 自動重連 ---------------- */
+function restoreProfileAndSession() {
+  var prof = lsGet("guesswho.profile");
+  if (prof && prof.id) {
+    me.id = prof.id;
+    me.name = prof.name || "";
+    me.sticker = prof.sticker || me.sticker;
+    me.color = prof.color || me.color;
+  }
+  var params = new URLSearchParams(location.search);
+  var roomParam = (params.get("room") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 7);
+  if (roomParam) $("#join-code").value = roomParam;
+  if (me.name) $("#nickname").value = me.name;
+  document.querySelectorAll(".sticker-btn").forEach(function (x) {
+    x.classList.toggle("sel", x.dataset.sticker === me.sticker);
+  });
+  document.querySelectorAll(".color-btn").forEach(function (x) {
+    x.classList.toggle("sel", x.dataset.color === me.color);
+  });
+  renderPreview();
+  var sess = lsGet("guesswho.session");
+  if (!sess || !sess.roomCode || !me.name) return;
+  if (roomParam && roomParam !== sess.roomCode) return; /* 點了別人的邀請連結就不自動重連舊房 */
+  if (sess.mode === "guest") {
+    $("#join-code").value = sess.roomCode;
+    toast("偵測到之前的房間，自動重新加入中…");
+    joinRoom();
+  } else if (sess.mode === "host") {
+    var savedTruth = lsGet("guesswho.truth");
+    if (!savedTruth || savedTruth.roomCode !== sess.roomCode) return;
+    mode = "host";
+    roomCode = sess.roomCode;
+    truth = savedTruth;
+    truth.hostLeft = false;
+    showConnecting("重新建立房間中");
+    connectBroker(roomCode[0]).then(function (c) {
+      if (mode !== "host") { try { c.end(true); } catch (e) {} return; }
+      client = c;
+      client.subscribe(topicBase() + "intent", { qos: 1 });
+      client.on("message", function (topic, payload) {
+        try { applyIntent(JSON.parse(payload.toString())); } catch (e) {}
+      });
+      client.on("connect", function () {
+        client.subscribe(topicBase() + "intent", { qos: 1 });
+        publishViews();
+      });
+      hideOverlay();
+      enterRoomUI();
+      startHostTimers();
+      publishViews();
+      renderFromTruth();
+      toast("房間恢復了，朋友會自動重新連上");
+    }).catch(function () {
+      hideOverlay(); mode = null; roomCode = ""; truth = null;
+      showConfirm("房間恢復失敗", "連不上連線中繼，請換個網路後重新整理再試。", "知道了", function () {});
+    });
+  }
+}
+
 initHome();
 initRoomTools();
 initMemo();
+initChat();
+restoreProfileAndSession();
 </script>
 </body>
 </html>
