@@ -286,24 +286,49 @@
         var sceneBtns = Array.prototype.slice.call(document.querySelectorAll("button.scene"));
 
         var renderer;
+        function makeRenderer(antialias) {
+          /* Pin the frame-clearing behaviour down explicitly instead of
+             relying on defaults: an opaque, non-preserved drawing buffer
+             that is fully cleared every frame. With preserveDrawingBuffer
+             left at a platform default or an alpha-composited canvas, the
+             previous frame can bleed through while the view moves, which
+             reads as ghosting / smearing on high-detail walls. */
+          return new THREE.WebGLRenderer({
+            antialias: antialias,
+            alpha: false,
+            preserveDrawingBuffer: false,
+            powerPreference: "high-performance"
+          });
+        }
         try {
-          renderer = new THREE.WebGLRenderer({ antialias: true });
+          renderer = makeRenderer(true);
         } catch (err) {
           try {
             /* Some in-app webviews refuse an antialiased context; retry plain. */
-            renderer = new THREE.WebGLRenderer({ antialias: false });
+            renderer = makeRenderer(false);
           } catch (err2) {
             showError("此裝置無法啟用 WebGL，無法顯示 360 全景。");
             return;
           }
         }
+        renderer.autoClear = true;
+        renderer.autoClearColor = true;
+        renderer.setClearColor(0x101214, 1);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, useMobileTex ? 1.5 : 2));
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.xr.enabled = true;
+        /* Exactly one canvas in the stage, ever: a failed first attempt
+           (or any stray node) must not leave a second canvas stacked
+           under the live one, or the two would composite into a double
+           image. Clear the stage before appending the live canvas. */
+        while (stage.firstChild) stage.removeChild(stage.firstChild);
         stage.appendChild(renderer.domElement);
 
         var scene = new THREE.Scene();
+        /* Opaque background: every pixel of every frame is repainted,
+           so no part of a previous frame can survive into the next. */
+        scene.background = new THREE.Color(0x101214);
         /* Portrait phones: keep the *horizontal* view wide (~65°) so the
            space reads at a glance. With a vertical FOV of 72° a portrait
            screen only shows ~37° across, so the vertical FOV is widened
@@ -506,16 +531,33 @@
           }
           return "陀螺儀已開啟，但一直沒有收到手機的動作感應資料。用 Chrome 開啟下載到本機的離線檔案時，Chrome 會擋下動作感應器（感應器需要 HTTPS 安全連線），所以離線版無法使用陀螺儀。請改用公開連結（HTTPS）在 Chrome 開啟本頁，陀螺儀就能使用；離線版仍可直接拖曳畫面環顧四周。";
         }
+        /* Single-source rule: "deviceorientation" and
+           "deviceorientationabsolute" report the same physical pose but
+           with different references, filtering and latency. Feeding BOTH
+           into the camera made consecutive frames alternate between two
+           slightly different orientations — the offset grows with angular
+           speed, so while turning the picture looked doubled / smeared
+           (and nearly clean when holding still). The first source that
+           delivers a real alpha reading becomes the only source; events
+           from the other one are ignored for the rest of the session.
+           The accepted reading goes into a target quaternion and the
+           render loop eases the camera toward it, which also smooths
+           out sensor jitter between the two event streams' rates. */
+        var gyroSource = null;
+        var gyroTarget = new THREE.Quaternion();
+        var gyroHasTarget = false;
         function onOrient(e) {
           if (!e || (e.alpha === null || e.alpha === undefined) &&
               (e.beta === null || e.beta === undefined) &&
               (e.gamma === null || e.gamma === undefined)) return;
+          if (e.alpha === null || e.alpha === undefined) return;
+          if (gyroSource && e.type !== gyroSource) return;
+          if (!gyroSource) gyroSource = e.type;
           if (!gyroGotData) {
             gyroGotData = true;
             if (gyroWatchTimer) { clearTimeout(gyroWatchTimer); gyroWatchTimer = 0; }
             hideNotice();
           }
-          if (e.alpha === null || e.alpha === undefined) return;
           var orientRad = THREE.MathUtils.degToRad(window.orientation || 0);
           eu.set(
             THREE.MathUtils.degToRad(e.beta || 0),
@@ -523,15 +565,25 @@
             -THREE.MathUtils.degToRad(e.gamma || 0),
             "YXZ"
           );
-          camera.quaternion.setFromEuler(eu);
-          camera.quaternion.multiply(q1);
-          camera.quaternion.multiply(q0.setFromAxisAngle(zee, -orientRad));
+          gyroTarget.setFromEuler(eu);
+          gyroTarget.multiply(q1);
+          gyroTarget.multiply(q0.setFromAxisAngle(zee, -orientRad));
+          if (!gyroHasTarget) {
+            /* First reading: snap, so enabling gyro does not swing the
+               view across from the drag orientation. */
+            camera.quaternion.copy(gyroTarget);
+            gyroHasTarget = true;
+          }
         }
         function enableGyro() {
           gyroGotData = false;
+          gyroSource = null;
+          gyroHasTarget = false;
           window.addEventListener("deviceorientation", onOrient);
           /* Some Android devices deliver usable data on the absolute
-             variant first; listening to both costs nothing. */
+             variant first, so both are registered — but onOrient locks
+             onto the first source that delivers a real reading and
+             ignores the other (see the single-source rule above). */
           window.addEventListener("deviceorientationabsolute", onOrient);
           gyroOn = true;
           gyroBtn.setAttribute("aria-pressed", "true");
@@ -550,6 +602,8 @@
           window.removeEventListener("deviceorientationabsolute", onOrient);
           if (gyroWatchTimer) { clearTimeout(gyroWatchTimer); gyroWatchTimer = 0; }
           gyroOn = false;
+          gyroSource = null;
+          gyroHasTarget = false;
           gyroBtn.setAttribute("aria-pressed", "false");
           gyroBtn.textContent = "陀螺儀";
           sceneHintEl.textContent = "拖曳畫面環顧四周 · 滾輪或雙指縮放";
@@ -669,7 +723,12 @@
         /* ---- render loop ---- */
         var target = new THREE.Vector3();
         function tick() {
-          if (!renderer.xr.isPresenting && !gyroOn) {
+          if (!renderer.xr.isPresenting && gyroOn) {
+            /* Ease toward the latest accepted sensor pose instead of
+               snapping to every raw event: one orientation per frame,
+               so no interleaved double pose can reach the screen. */
+            if (gyroHasTarget) camera.quaternion.slerp(gyroTarget, 0.55);
+          } else if (!renderer.xr.isPresenting && !gyroOn) {
             if (!reducedMotion && performance.now() - lastInteract > 9000) {
               lon += 0.02; /* gentle idle drift */
             }
